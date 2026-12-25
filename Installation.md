@@ -8,15 +8,15 @@
 
 `linux/amd64` images are published to GHCR for both services:
 
-- `ghcr.io/quanblue/wiki-hub-backend` (API server + WebSockets + `arq` worker + Alembic migrations)
-- `ghcr.io/quanblue/wiki-hub-frontend` (Next.js standalone server + zero-dependency HTTP/WebSocket proxy `scripts/ws-proxy-server.mjs`)
+- `ghcr.io/quanblue/wikihub-backend` (API server + WebSockets + `arq` worker + Alembic migrations)
+- `ghcr.io/quanblue/wikihub-frontend` (Next.js standalone server + zero-dependency HTTP/WebSocket proxy `scripts/ws-proxy-server.mjs`)
 
 | Tag | Meaning |
 |---|---|
-| `0.4.0` / `latest` | Published on `vX.Y.Z` release tags (`latest` updates on stable releases only) |
+| `0.4.1` / `latest` | Published on `vX.Y.Z` release tags (`latest` updates on stable releases only) |
 | `edge` / `sha-<short>` | Follows `master` commits (`edge` moves with the branch tip) |
 
-On a server without a source checkout, download [`docker-compose.release.yml`](https://github.com/QuanBlue/wiki-hub/blob/master/docker-compose.release.yml) and [`.env.example`](https://github.com/QuanBlue/wiki-hub/blob/master/.env.example) (also attached to every [GitHub Release](https://github.com/QuanBlue/wiki-hub/releases)):
+On a server without a source checkout, download [`docker-compose.release.yml`](https://github.com/QuanBlue/wikihub/blob/master/docker-compose.release.yml) and [`.env.example`](https://github.com/QuanBlue/wikihub/blob/master/.env.example) (also attached to every [GitHub Release](https://github.com/QuanBlue/wikihub/releases)):
 
 ```bash
 cp .env.example .env
@@ -29,7 +29,7 @@ cp .env.example .env
 #   WIKIHUB_ONLYOFFICE_JWT_SECRET=<48+ char random string>
 #   WIKIHUB_CORS_ORIGINS=https://wiki.example.com
 #   WIKIHUB_PUBLIC_URL=https://wiki.example.com
-#   WIKIHUB_IMAGE_TAG=0.4.0   # `latest` follows the latest stable release; `edge` follows master
+#   WIKIHUB_IMAGE_TAG=0.4.1   # `latest` follows the latest stable release; `edge` follows master
 
 docker compose -f docker-compose.release.yml pull
 docker compose -f docker-compose.release.yml up -d
@@ -46,16 +46,16 @@ WikiHub's Helm chart is published as an OCI artifact to GHCR and indexed on [Art
 Installs Backend, Worker, Migrate Job, Frontend, PostgreSQL 16 (`pgvector`), Redis 7, and MinIO:
 
 ```bash
-helm install wiki-hub oci://ghcr.io/quanblue/charts/wiki-hub \
-  --version 0.4.0 \
+helm install wikihub oci://ghcr.io/quanblue/charts/wikihub \
+  --version 0.4.1 \
   -n wikihub --create-namespace
 ```
 
 ### Behind an Ingress with TLS
 
 ```bash
-helm install wiki-hub oci://ghcr.io/quanblue/charts/wiki-hub \
-  --version 0.4.0 \
+helm install wikihub oci://ghcr.io/quanblue/charts/wikihub \
+  --version 0.4.1 \
   -n wikihub --create-namespace \
   --set ingress.enabled=true \
   --set ingress.className=nginx \
@@ -115,11 +115,21 @@ backups:
 
 ```bash
 # Upgrade Helm release
-helm upgrade wiki-hub oci://ghcr.io/quanblue/charts/wiki-hub \
+helm upgrade wikihub oci://ghcr.io/quanblue/charts/wikihub \
   --version <new-version> -n wikihub -f values-prod.yaml
 
 # Uninstall (PVCs are retained by Kubernetes default reclaim policy unless deleted)
-helm uninstall wiki-hub -n wikihub
+helm uninstall wikihub -n wikihub
+```
+
+### Upgrading from the `wiki-hub` chart
+
+The chart was named `wiki-hub` up to 0.4.0. To upgrade a release installed from it, keep your release name and add `nameOverride=wiki-hub`. Without it, Kubernetes resources get new names and WikiHub starts with an empty database (the old volumes are kept, but not used):
+
+```bash
+helm upgrade wiki-hub oci://ghcr.io/quanblue/charts/wikihub \
+  --version <new-version> -n wikihub -f values-prod.yaml \
+  --set nameOverride=wiki-hub
 ```
 
 ## Verify Artifacts
@@ -128,9 +138,9 @@ The Helm chart pushed to GHCR and attached to GitHub Releases is signed keyless 
 
 ```bash
 cosign verify \
-  --certificate-identity-regexp '^https://github\.com/QuanBlue/wiki-hub/\.github/workflows/chart\.yml@refs/(tags/v.*|heads/master)$' \
+  --certificate-identity-regexp '^https://github\.com/QuanBlue/wikihub/\.github/workflows/chart\.yml@refs/(tags/v.*|heads/master)$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/quanblue/charts/wiki-hub:0.4.0
+  ghcr.io/quanblue/charts/wikihub:0.4.1
 ```
 
 ---

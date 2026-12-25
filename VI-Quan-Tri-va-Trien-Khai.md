@@ -42,21 +42,21 @@ Quản trị viên mở nhanh qua thanh bên hoặc lệnh `:` trong `Ctrl`/`⌘
 ### Chạy từ mã nguồn
 
 ```bash
-git clone https://github.com/QuanBlue/wiki-hub.git
-cd wiki-hub
+git clone https://github.com/QuanBlue/wikihub.git
+cd wikihub
 ./scripts/run.sh --dev   # môi trường dev (hot reload)
 ./scripts/run.sh         # bản dựng production cục bộ
 ```
 
 ### Chạy từ image dựng sẵn (GHCR)
 
-Tải [`docker-compose.release.yml`](https://github.com/QuanBlue/wiki-hub/blob/master/docker-compose.release.yml) và [`.env.example`](https://github.com/QuanBlue/wiki-hub/blob/master/.env.example):
+Tải [`docker-compose.release.yml`](https://github.com/QuanBlue/wikihub/blob/master/docker-compose.release.yml) và [`.env.example`](https://github.com/QuanBlue/wikihub/blob/master/.env.example):
 
 ```bash
 cp .env.example .env
 # Chỉnh .env: WIKIHUB_ENV=production, WIKIHUB_SECRET_KEY (>= 32 ký tự),
 # WIKIHUB_ADMIN_PASSWORD (khác admin123), WIKIHUB_CORS_ORIGINS, WIKIHUB_PUBLIC_URL
-# WIKIHUB_IMAGE_TAG=0.4.0   # `latest` theo release ổn định mới nhất; `edge` theo master
+# WIKIHUB_IMAGE_TAG=0.4.1   # `latest` theo release ổn định mới nhất; `edge` theo master
 docker compose -f docker-compose.release.yml pull
 docker compose -f docker-compose.release.yml up -d
 ```
@@ -66,16 +66,16 @@ docker compose -f docker-compose.release.yml up -d
 Chart chính thức được phát hành qua OCI trên GHCR và niêm yết trên [Artifact Hub](https://artifacthub.io/packages/helm/wiki-hub/wiki-hub), mặc định đóng gói sẵn Backend, Worker, Migrate Job, Frontend, PostgreSQL (`pgvector`), Redis và MinIO:
 
 ```bash
-helm install wiki-hub oci://ghcr.io/quanblue/charts/wiki-hub \
-  --version 0.4.0 \
+helm install wikihub oci://ghcr.io/quanblue/charts/wikihub \
+  --version 0.4.1 \
   -n wikihub --create-namespace
 ```
 
 Cài đặt kèm Ingress HTTPS:
 
 ```bash
-helm install wiki-hub oci://ghcr.io/quanblue/charts/wiki-hub \
-  --version 0.4.0 \
+helm install wikihub oci://ghcr.io/quanblue/charts/wikihub \
+  --version 0.4.1 \
   -n wikihub --create-namespace \
   --set ingress.enabled=true \
   --set ingress.className=nginx \
@@ -87,8 +87,16 @@ helm install wiki-hub oci://ghcr.io/quanblue/charts/wiki-hub \
 Lấy mật khẩu `admin` tự sinh lần đầu (khi không truyền `auth.adminPassword`):
 
 ```bash
-kubectl -n wikihub get secret wiki-hub-secrets \
+kubectl -n wikihub get secret wikihub-secrets \
   -o jsonpath='{.data.WIKIHUB_ADMIN_PASSWORD}' | base64 -d && echo
+```
+
+Đến bản 0.4.0, chart có tên `wiki-hub`. Khi nâng cấp bản đã cài từ chart cũ, hãy giữ nguyên tên release và thêm `nameOverride=wiki-hub`. Nếu thiếu, tài nguyên Kubernetes sẽ mang tên mới và WikiHub khởi động với cơ sở dữ liệu trống (ổ dữ liệu cũ vẫn còn nhưng không được dùng):
+
+```bash
+helm upgrade wiki-hub oci://ghcr.io/quanblue/charts/wikihub \
+  --version <phiên-bản-mới> -n wikihub -f values-prod.yaml \
+  --set nameOverride=wiki-hub
 ```
 
 Nếu dùng PostgreSQL, Redis hoặc S3 ngoài cụm, chỉ cần đặt `postgres.enabled=false`, `redis.enabled=false`, `minio.enabled=false` và điền thông số `externalDatabase.*`, `externalRedis.url`, `externalS3.*` (xem chi tiết trong [Installation](Installation) và [Configuration](Configuration)). Template Ingress đi kèm tự định tuyến `/api/v1` thẳng về dịch vụ backend cho kết nối WebSocket đồng chỉnh sửa và luồng SSE chat.
